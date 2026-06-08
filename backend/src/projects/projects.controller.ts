@@ -64,8 +64,12 @@ export class ProjectsController {
    */
   @Patch(':id')
   @Roles(Role.ADMIN, Role.PM)
-  update(@Param('id') id: string, @Body() dto: UpdateProjectDto) {
-    return this.projectsService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateProjectDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.projectsService.update(id, dto, user.id);
   }
 
   /**
@@ -75,8 +79,8 @@ export class ProjectsController {
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string) {
-    return this.projectsService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.projectsService.remove(id, user.id);
   }
 
   /**
@@ -85,8 +89,12 @@ export class ProjectsController {
    */
   @Post(':id/members')
   @Roles(Role.ADMIN, Role.PM)
-  addMember(@Param('id') id: string, @Body() dto: AddMemberDto) {
-    return this.projectsService.addMember(id, dto);
+  addMember(
+    @Param('id') id: string,
+    @Body() dto: AddMemberDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.projectsService.addMember(id, dto, user.id);
   }
 
   /**
@@ -98,7 +106,8 @@ export class ProjectsController {
   removeMember(
     @Param('id') id: string,
     @Param('userId') userId: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.projectsService.removeMember(id, userId);
+    return this.projectsService.removeMember(id, userId, user.id);
   }
 }

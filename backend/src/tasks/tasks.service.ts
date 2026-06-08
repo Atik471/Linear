@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskQueryDto, TaskSortBy } from './dto/task-query.dto';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 const taskSelect = {
   id: true,
@@ -27,15 +29,19 @@ const taskSelect = {
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly activityLogs: ActivityLogsService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   // ─── Create ───────────────────────────────────────────────
 
-  async create(dto: CreateTaskDto) {
+  async create(dto: CreateTaskDto, userId: string) {
     // ① Validate: project exists
     const project = await this.prisma.project.findUnique({
       where: { id: dto.projectId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!project) throw new NotFoundException('Project not found');
 
@@ -60,7 +66,7 @@ export class TasksService {
       throw new ConflictException('This task already exists in the project');
     }
 
-    return this.prisma.task.create({
+    const task = await this.prisma.task.create({
       data: {
         title: dto.title,
         description: dto.description,
@@ -72,6 +78,41 @@ export class TasksService {
       },
       select: taskSelect,
     });
+
+    // Activity Log: Created Task
+    await this.activityLogs.log({
+      userId,
+      projectId: task.projectId,
+      projectName: project.name,
+      action: 'CREATED',
+      entity: 'TASK',
+      description: `created task '${task.title}' under project '${project.name}'`,
+    });
+
+    // If assigned on creation, send notification and log assignment
+    if (task.assignedTo) {
+      const assignee = await this.prisma.user.findUnique({
+        where: { id: task.assignedTo },
+        select: { name: true },
+      });
+
+      await this.activityLogs.log({
+        userId,
+        projectId: task.projectId,
+        projectName: project.name,
+        action: 'ASSIGNED',
+        entity: 'TASK',
+        description: `assigned task '${task.title}' to ${assignee?.name || 'someone'}`,
+      });
+
+      await this.notifications.create(
+        task.assignedTo,
+        `New Task Assigned`,
+        `You have been assigned to task '${task.title}' in project '${project.name}'.`,
+      );
+    }
+
+    return task;
   }
 
   // ─── Find All (with filters) ──────────────────────────────
@@ -144,7 +185,7 @@ export class TasksService {
 
   // ─── Update ───────────────────────────────────────────────
 
-  async update(id: string, dto: UpdateTaskDto) {
+  async update(id: string, dto: UpdateTaskDto, userId: string) {
     const task = await this.findOne(id);
 
     // ① Validation: cannot reassign a completed task
@@ -180,7 +221,7 @@ export class TasksService {
       }
     }
 
-    return this.prisma.task.update({
+    const updatedTask = await this.prisma.task.update({
       where: { id },
       data: {
         ...dto,
@@ -188,12 +229,83 @@ export class TasksService {
       },
       select: taskSelect,
     });
+
+    // Check what changed to create appropriate logs and notifications
+    const assignedToChanged = dto.assignedTo !== undefined && dto.assignedTo !== task.assignedTo;
+    const statusChanged = dto.status !== undefined && dto.status !== task.status;
+
+    if (assignedToChanged) {
+      if (updatedTask.assignedTo) {
+        const assignee = await this.prisma.user.findUnique({
+          where: { id: updatedTask.assignedTo },
+          select: { name: true },
+        });
+
+        await this.activityLogs.log({
+          userId,
+          projectId: updatedTask.projectId,
+          projectName: task.project.name,
+          action: 'ASSIGNED',
+          entity: 'TASK',
+          description: `assigned task '${updatedTask.title}' to ${assignee?.name || 'someone'}`,
+        });
+
+        await this.notifications.create(
+          updatedTask.assignedTo,
+          `Task Assigned`,
+          `You have been assigned to task '${updatedTask.title}' in project '${task.project.name}'.`,
+        );
+      } else {
+        await this.activityLogs.log({
+          userId,
+          projectId: updatedTask.projectId,
+          projectName: task.project.name,
+          action: 'UPDATED',
+          entity: 'TASK',
+          description: `unassigned task '${updatedTask.title}'`,
+        });
+      }
+    } else if (statusChanged) {
+      const isCompleted = updatedTask.status === TaskStatus.COMPLETED;
+      await this.activityLogs.log({
+        userId,
+        projectId: updatedTask.projectId,
+        projectName: task.project.name,
+        action: isCompleted ? 'COMPLETED' : 'UPDATED',
+        entity: 'TASK',
+        description: isCompleted 
+          ? `completed task '${updatedTask.title}'`
+          : `updated status of task '${updatedTask.title}' to ${updatedTask.status}`,
+      });
+    } else {
+      // General update
+      await this.activityLogs.log({
+        userId,
+        projectId: updatedTask.projectId,
+        projectName: task.project.name,
+        action: 'UPDATED',
+        entity: 'TASK',
+        description: `updated task '${updatedTask.title}'`,
+      });
+    }
+
+    return updatedTask;
   }
 
   // ─── Delete ───────────────────────────────────────────────
 
-  async remove(id: string) {
-    await this.findOne(id); // throws if not found
+  async remove(id: string, userId: string) {
+    const task = await this.findOne(id); // throws if not found
+
+    await this.activityLogs.log({
+      userId,
+      projectId: task.projectId,
+      projectName: task.project.name,
+      action: 'DELETED',
+      entity: 'TASK',
+      description: `deleted task '${task.title}'`,
+    });
+
     return this.prisma.task.delete({ where: { id } });
   }
 

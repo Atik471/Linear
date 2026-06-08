@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { AddMemberDto } from './dto/add-member.dto';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
 // Fields returned for every project in list views
 const projectSelect = {
@@ -27,7 +28,10 @@ const projectSelect = {
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly activityLogs: ActivityLogsService,
+  ) {}
 
   // ─── Create ───────────────────────────────────────────────
 
@@ -37,7 +41,7 @@ export class ProjectsService {
       new Set([ownerId, ...(dto.memberIds ?? [])]),
     );
 
-    return this.prisma.project.create({
+    const project = await this.prisma.project.create({
       data: {
         name: dto.name,
         description: dto.description,
@@ -48,6 +52,17 @@ export class ProjectsService {
       },
       select: projectSelect,
     });
+
+    await this.activityLogs.log({
+      userId: ownerId,
+      projectId: project.id,
+      projectName: project.name,
+      action: 'CREATED',
+      entity: 'PROJECT',
+      description: `created project '${project.name}'`,
+    });
+
+    return project;
   }
 
   // ─── Find All ─────────────────────────────────────────────
@@ -105,10 +120,10 @@ export class ProjectsService {
 
   // ─── Update ───────────────────────────────────────────────
 
-  async update(id: string, dto: UpdateProjectDto) {
+  async update(id: string, dto: UpdateProjectDto, userId: string) {
     await this.findOne(id); // throws if not found
 
-    return this.prisma.project.update({
+    const project = await this.prisma.project.update({
       where: { id },
       data: {
         ...dto,
@@ -116,26 +131,45 @@ export class ProjectsService {
       },
       select: projectSelect,
     });
+
+    await this.activityLogs.log({
+      userId,
+      projectId: project.id,
+      projectName: project.name,
+      action: 'UPDATED',
+      entity: 'PROJECT',
+      description: `updated project '${project.name}'`,
+    });
+
+    return project;
   }
 
   // ─── Delete ───────────────────────────────────────────────
 
-  async remove(id: string) {
-    await this.findOne(id); // throws if not found
+  async remove(id: string, userId: string) {
+    const project = await this.findOne(id); // throws if not found
 
-    // Tasks and their comments/attachments cascade via Prisma onDelete
+    await this.activityLogs.log({
+      userId,
+      projectId: project.id,
+      projectName: project.name,
+      action: 'DELETED',
+      entity: 'PROJECT',
+      description: `deleted project '${project.name}'`,
+    });
+
     return this.prisma.project.delete({ where: { id } });
   }
 
   // ─── Members ─────────────────────────────────────────────
 
-  async addMember(projectId: string, dto: AddMemberDto) {
+  async addMember(projectId: string, dto: AddMemberDto, userId: string) {
     const project = await this.findOne(projectId);
 
     // Verify user exists
     const user = await this.prisma.user.findUnique({
       where: { id: dto.userId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!user) throw new NotFoundException('User not found');
 
@@ -144,14 +178,25 @@ export class ProjectsService {
       throw new BadRequestException('User is already a member of this project');
     }
 
-    return this.prisma.project.update({
+    const updatedProject = await this.prisma.project.update({
       where: { id: projectId },
       data: { memberIds: { push: dto.userId } },
       select: projectSelect,
     });
+
+    await this.activityLogs.log({
+      userId,
+      projectId: project.id,
+      projectName: project.name,
+      action: 'UPDATED',
+      entity: 'MEMBER',
+      description: `added ${user.name} to project '${project.name}'`,
+    });
+
+    return updatedProject;
   }
 
-  async removeMember(projectId: string, userId: string) {
+  async removeMember(projectId: string, userId: string, operatorId: string) {
     const project = await this.findOne(projectId);
 
     // Cannot remove the owner
@@ -159,13 +204,30 @@ export class ProjectsService {
       throw new BadRequestException('Cannot remove the project owner');
     }
 
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
     const updatedMemberIds = project.memberIds.filter((id) => id !== userId);
 
-    return this.prisma.project.update({
+    const updatedProject = await this.prisma.project.update({
       where: { id: projectId },
       data: { memberIds: updatedMemberIds },
       select: projectSelect,
     });
+
+    await this.activityLogs.log({
+      userId: operatorId,
+      projectId: project.id,
+      projectName: project.name,
+      action: 'UPDATED',
+      entity: 'MEMBER',
+      description: `removed ${user.name} from project '${project.name}'`,
+    });
+
+    return updatedProject;
   }
 
   // ─── Stats (for dashboard) ────────────────────────────────

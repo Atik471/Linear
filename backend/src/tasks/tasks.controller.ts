@@ -19,6 +19,12 @@ import { TaskQueryDto } from './dto/task-query.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+
+interface AuthUser {
+  id: string;
+  role: Role;
+}
 
 @Controller('tasks')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,8 +38,8 @@ export class TasksController {
   @Post()
   @Roles(Role.ADMIN, Role.PM)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateTaskDto) {
-    return this.tasksService.create(dto);
+  create(@Body() dto: CreateTaskDto, @CurrentUser() user: AuthUser) {
+    return this.tasksService.create(dto, user.id);
   }
 
   /**
@@ -68,8 +74,12 @@ export class TasksController {
    * All authenticated users can update (e.g. status change by Member)
    */
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateTaskDto) {
-    return this.tasksService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasksService.update(id, dto, user.id);
   }
 
   /**
@@ -79,7 +89,7 @@ export class TasksController {
   @Delete(':id')
   @Roles(Role.ADMIN, Role.PM)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string) {
-    return this.tasksService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tasksService.remove(id, user.id);
   }
 }

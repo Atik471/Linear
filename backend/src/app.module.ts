@@ -8,6 +8,8 @@ import { TasksModule } from './tasks/tasks.module';
 import { CommentsModule } from './comments/comments.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { AttachmentsModule } from './attachments/attachments.module';
+import { ActivityLogsModule } from './activity-logs/activity-logs.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { AttachmentsModule } from './attachments/attachments.module';
     TasksModule,
     CommentsModule,
     AttachmentsModule,
+    ActivityLogsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

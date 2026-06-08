@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { MulterFile } from '../common/interfaces/multer-file.interface';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
 // 10 MB limit
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -16,6 +17,7 @@ export class AttachmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cloudinary: CloudinaryService,
+    private readonly activityLogs: ActivityLogsService,
   ) {}
 
   async upload(
@@ -26,7 +28,12 @@ export class AttachmentsService {
     // Verify task exists
     const task = await this.prisma.task.findUnique({
       where: { id: taskId },
-      select: { id: true },
+      select: {
+        id: true,
+        title: true,
+        projectId: true,
+        project: { select: { name: true } },
+      },
     });
     if (!task) throw new NotFoundException('Task not found');
 
@@ -39,7 +46,7 @@ export class AttachmentsService {
     const result = await this.cloudinary.uploadBuffer(file.buffer, file.originalname);
 
     // Save to DB
-    return this.prisma.attachment.create({
+    const attachment = await this.prisma.attachment.create({
       data: {
         taskId,
         uploadedBy: userId,
@@ -57,6 +64,17 @@ export class AttachmentsService {
         user: { select: { id: true, name: true } },
       },
     });
+
+    await this.activityLogs.log({
+      userId,
+      projectId: task.projectId,
+      projectName: task.project.name,
+      action: 'CREATED',
+      entity: 'ATTACHMENT',
+      description: `uploaded attachment '${file.originalname}' to task '${task.title}'`,
+    });
+
+    return attachment;
   }
 
   async findByTask(taskId: string) {
@@ -77,7 +95,19 @@ export class AttachmentsService {
   async remove(attachmentId: string, userId: string, userRole: string) {
     const attachment = await this.prisma.attachment.findUnique({
       where: { id: attachmentId },
-      select: { id: true, uploadedBy: true, publicId: true },
+      select: {
+        id: true,
+        uploadedBy: true,
+        publicId: true,
+        filename: true,
+        task: {
+          select: {
+            title: true,
+            projectId: true,
+            project: { select: { name: true } },
+          },
+        },
+      },
     });
     if (!attachment) throw new NotFoundException('Attachment not found');
 
@@ -88,6 +118,15 @@ export class AttachmentsService {
 
     // Delete from Cloudinary first
     await this.cloudinary.deleteFile(attachment.publicId);
+
+    await this.activityLogs.log({
+      userId,
+      projectId: attachment.task.projectId,
+      projectName: attachment.task.project.name,
+      action: 'DELETED',
+      entity: 'ATTACHMENT',
+      description: `deleted attachment '${attachment.filename}' from task '${attachment.task.title}'`,
+    });
 
     return this.prisma.attachment.delete({ where: { id: attachmentId } });
   }
