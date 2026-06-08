@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import TaskDrawer from '../components/TaskDrawer';
 import toast from 'react-hot-toast';
 import { 
   FolderPlus, 
@@ -70,6 +71,10 @@ const Projects: React.FC = () => {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskModalInitialStatus, setTaskModalInitialStatus] = useState<'TODO' | 'IN_PROGRESS' | 'COMPLETED'>('TODO');
+
+  // Drawer States
+  const [drawerTaskId, setDrawerTaskId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Form Field States — Project
   const [projName, setProjName] = useState('');
@@ -509,6 +514,10 @@ const Projects: React.FC = () => {
                               draggable
                               onDragStart={(e) => handleDragStart(e, task.id)}
                               className={`task-card ${task.priority === 'HIGH' ? 'priority-high' : task.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low'}`}
+                              onClick={() => {
+                                setDrawerTaskId(task.id);
+                                setDrawerOpen(true);
+                              }}
                             >
                               <h4 className="font-semibold text-xs leading-tight mb-2 truncate" style={{ color: 'var(--text-primary)' }}>
                                 {task.title}
@@ -792,6 +801,14 @@ const Projects: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Detailed Task Drawer */}
+      <TaskDrawer 
+        taskId={drawerTaskId}
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onTaskUpdated={() => selectedProject && fetchProjectDetail(selectedProject.id)}
+      />
 
     </div>
   );
