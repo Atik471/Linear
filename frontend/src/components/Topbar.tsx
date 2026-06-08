@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Bell, Sun, Moon, Search, CheckCheck, Clock } from 'lucide-react';
+import { Bell, Sun, Moon, Search, CheckCheck, Clock, Menu } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 
 interface TopbarProps {
   collapsed: boolean;
+  setCollapsed: (val: boolean) => void;
 }
 
 interface Notification {
@@ -17,7 +18,7 @@ interface Notification {
   createdAt: string;
 }
 
-const Topbar: React.FC<TopbarProps> = ({ collapsed }) => {
+const Topbar: React.FC<TopbarProps> = ({ collapsed, setCollapsed }) => {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   
@@ -89,6 +90,15 @@ const Topbar: React.FC<TopbarProps> = ({ collapsed }) => {
 
   return (
     <header className={`topbar ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      {/* Hamburger Menu Toggle */}
+      <button 
+        className="mobile-menu-btn"
+        onClick={() => setCollapsed(!collapsed)}
+        title="Toggle Menu"
+      >
+        <Menu size={18} />
+      </button>
+
       {/* Search Bar Placeholder */}
       <div className="flex items-center relative w-full max-w-xs">
         <Search size={16} className="absolute left-3 text-muted" />

@@ -674,3 +674,63 @@ tbody td {
 .cursor-pointer { cursor: pointer; }
 .relative { position: relative; }
 .overflow-hidden { overflow: hidden; }
+
+/* ─── Mobile Menu Toggle Button ─────────────────────────── */
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-primary);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+.mobile-menu-btn:hover {
+  background: var(--bg-hover);
+}
+
+/* ─── Responsive Layout Overrides ────────────────────────── */
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0 !important;
+  }
+  
+  .topbar {
+    left: 0 !important;
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform var(--transition-md);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar:not(.collapsed) {
+    transform: translateX(0);
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(-100%);
+    width: var(--sidebar-width) !important;
+  }
+
+  .mobile-menu-btn {
+    display: flex !important;
+  }
+
+  .drawer {
+    width: 100% !important;
+  }
+
+  .kanban-board {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+
+  .topbar input {
+    max-width: 140px;
+  }
+}

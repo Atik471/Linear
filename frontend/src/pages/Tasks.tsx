@@ -224,8 +224,62 @@ const Tasks: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center w-full" style={{ minHeight: '60vh' }}>
-        <div className="spinner" style={{ width: 40, height: 40 }} />
+      <div className="flex-col gap-4 flex animate-pulse">
+        {/* Header skeleton */}
+        <div className="flex justify-between items-center gap-4 flex-wrap">
+          <div className="flex-col gap-2 flex w-full max-w-xs">
+            <div className="skeleton h-8 w-36" />
+            <div className="skeleton h-4 w-72" />
+          </div>
+          <div className="skeleton h-10 w-28" />
+        </div>
+
+        {/* Filter / Search Bar Panel Skeleton */}
+        <div className="card p-4 flex-col gap-3 flex">
+          <div className="flex gap-4 items-center">
+            <div className="skeleton h-9 w-64" />
+            <div className="skeleton h-9 w-40" />
+          </div>
+          <div className="flex gap-4 items-center border-t border-subtle pt-3 flex-wrap">
+            <div className="skeleton h-6 w-32" />
+            <div className="skeleton h-6 w-32" />
+            <div className="skeleton h-6 w-40" />
+            <div className="skeleton h-6 w-32" />
+          </div>
+        </div>
+
+        {/* Tasks Table Skeleton */}
+        <div className="table-container">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Project</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Due Date</th>
+                <th>Assignee</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...Array(6)].map((_, i) => (
+                <tr key={i}>
+                  <td><div className="skeleton h-4 w-48" /></td>
+                  <td><div className="skeleton h-4 w-28" /></td>
+                  <td><div className="skeleton h-5 w-16" /></td>
+                  <td><div className="skeleton h-6 w-24" /></td>
+                  <td><div className="skeleton h-4 w-20" /></td>
+                  <td>
+                    <div className="flex items-center gap-2">
+                      <div className="skeleton h-6 w-6 rounded-full" />
+                      <div className="skeleton h-4 w-20" />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }

@@ -52,6 +52,11 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => {
                 `sidebar-nav-item ${isActive ? 'active' : ''}`
               }
               title={item.name}
+              onClick={() => {
+                if (window.innerWidth <= 768) {
+                  setCollapsed(true);
+                }
+              }}
             >
               <Icon size={18} className="icon" />
               {!collapsed && <span>{item.name}</span>}

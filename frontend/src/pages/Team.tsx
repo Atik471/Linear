@@ -58,8 +58,50 @@ const Team: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center w-full" style={{ minHeight: '60vh' }}>
-        <div className="spinner" style={{ width: 40, height: 40 }} />
+      <div className="flex-col gap-4 flex animate-pulse">
+        {/* Title skeleton */}
+        <div className="flex-col gap-2 flex w-full max-w-xs mb-2">
+          <div className="skeleton h-8 w-48" />
+          <div className="skeleton h-4 w-72" />
+        </div>
+
+        {/* Members Grid Skeletons */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="card p-6 flex-col flex gap-4 h-48" style={{ background: 'var(--bg-surface)' }}>
+              {/* Profile Header Skeleton */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="skeleton h-12 w-12 rounded-full" />
+                  <div className="flex-col gap-1.5 flex">
+                    <div className="skeleton h-4 w-24" />
+                    <div className="skeleton h-3 w-36" />
+                  </div>
+                </div>
+                <div className="skeleton h-5 w-16" />
+              </div>
+
+              {/* Workload Stats grid skeleton */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }} className="p-3 rounded-lg border border-color">
+                <div className="flex-col gap-1.5 flex items-center">
+                  <div className="skeleton h-2.5 w-8" />
+                  <div className="skeleton h-4 w-4" />
+                </div>
+                <div className="flex-col gap-1.5 flex items-center">
+                  <div className="skeleton h-2.5 w-8" />
+                  <div className="skeleton h-4 w-4" />
+                </div>
+                <div className="flex-col gap-1.5 flex items-center">
+                  <div className="skeleton h-2.5 w-8" />
+                  <div className="skeleton h-4 w-4" />
+                </div>
+              </div>
+
+              {/* Action button skeleton */}
+              <div className="skeleton h-8 w-full mt-1" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

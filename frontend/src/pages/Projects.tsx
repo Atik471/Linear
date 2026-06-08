@@ -325,8 +325,41 @@ const Projects: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center w-full" style={{ minHeight: '60vh' }}>
-        <div className="spinner" style={{ width: 40, height: 40 }} />
+      <div className="flex-col gap-4 flex animate-pulse">
+        {/* Header skeleton */}
+        <div className="flex justify-between items-center gap-4 flex-wrap mb-2">
+          <div className="flex-col gap-2 flex w-full max-w-xs">
+            <div className="skeleton h-8 w-40" />
+            <div className="skeleton h-4 w-72" />
+          </div>
+          <div className="skeleton h-10 w-32" />
+        </div>
+
+        {/* Search bar & Filter skeletons */}
+        <div className="card p-4 flex gap-4 items-center flex-wrap">
+          <div className="skeleton h-9 w-64" />
+          <div className="skeleton h-9 w-40" />
+        </div>
+
+        {/* Projects Grid Skeletons */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="card p-6 flex-col flex justify-between gap-4 h-48">
+              <div className="flex-col flex gap-2">
+                <div className="flex justify-between items-center">
+                  <div className="skeleton h-5 w-16" />
+                  <div className="skeleton h-4 w-24" />
+                </div>
+                <div className="skeleton h-6 w-48 mt-1" />
+                <div className="skeleton h-4 w-full" />
+              </div>
+              <div className="flex justify-between items-center border-t border-subtle pt-3">
+                <div className="skeleton h-4 w-20" />
+                <div className="skeleton h-5 w-16" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

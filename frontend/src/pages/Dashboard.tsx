@@ -125,8 +125,68 @@ const Dashboard: React.FC = () => {
 
   if (loading || !stats) {
     return (
-      <div className="flex items-center justify-center w-full" style={{ minHeight: '60vh' }}>
-        <div className="spinner" style={{ width: 40, height: 40 }} />
+      <div className="flex-col gap-4 flex animate-pulse">
+        {/* Title skeleton */}
+        <div className="flex justify-between items-center mb-2">
+          <div className="flex-col gap-2 flex w-full max-w-xs">
+            <div className="skeleton h-8 w-48" />
+            <div className="skeleton h-4 w-72" />
+          </div>
+        </div>
+
+        {/* KPI Cards Row (5 Cards) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="card p-5 flex-col flex gap-3 h-28" style={{ border: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
+              <div className="flex justify-between items-center">
+                <div className="skeleton h-3.5 w-24" />
+                <div className="skeleton h-4 w-4 rounded-full" />
+              </div>
+              <div className="skeleton h-8 w-12" />
+              <div className="skeleton h-3 w-28" />
+            </div>
+          ))}
+        </div>
+
+        {/* Row 2: Status & Priority Charts */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="card p-5 flex-col flex gap-4 h-64">
+              <div className="skeleton h-4 w-36" />
+              <div className="skeleton w-full flex-1" />
+            </div>
+          ))}
+        </div>
+
+        {/* Row 3: Progress Line Chart & Workload Horizontal Chart */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="card p-5 flex-col flex gap-4 h-64">
+              <div className="skeleton h-4 w-36" />
+              <div className="skeleton w-full flex-1" />
+            </div>
+          ))}
+        </div>
+
+        {/* Row 4: Timeline Activities & Overdue Tasks */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="card p-5 flex-col flex gap-4 h-72">
+              <div className="skeleton h-4 w-36" />
+              <div className="flex-col gap-3 flex mt-2">
+                {[...Array(3)].map((_, j) => (
+                  <div key={j} className="flex gap-3 items-center">
+                    <div className="skeleton h-8 w-8 rounded-full" />
+                    <div className="flex-col gap-1.5 flex flex-1">
+                      <div className="skeleton h-3 w-24" />
+                      <div className="skeleton h-3 w-48" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
