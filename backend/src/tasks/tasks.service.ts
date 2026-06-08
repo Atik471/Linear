@@ -11,6 +11,7 @@ import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskQueryDto, TaskSortBy } from './dto/task-query.dto';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { RedisService } from '../redis/redis.service';
 
 const taskSelect = {
   id: true,
@@ -33,6 +34,7 @@ export class TasksService {
     private readonly prisma: PrismaService,
     private readonly activityLogs: ActivityLogsService,
     private readonly notifications: NotificationsService,
+    private readonly redis: RedisService,
   ) {}
 
   // ─── Create ───────────────────────────────────────────────
@@ -111,6 +113,8 @@ export class TasksService {
         `You have been assigned to task '${task.title}' in project '${project.name}'.`,
       );
     }
+
+    await this.redis.invalidateDashboard();
 
     return task;
   }
@@ -289,6 +293,8 @@ export class TasksService {
       });
     }
 
+    await this.redis.invalidateDashboard();
+
     return updatedTask;
   }
 
@@ -305,6 +311,8 @@ export class TasksService {
       entity: 'TASK',
       description: `deleted task '${task.title}'`,
     });
+
+    await this.redis.invalidateDashboard();
 
     return this.prisma.task.delete({ where: { id } });
   }

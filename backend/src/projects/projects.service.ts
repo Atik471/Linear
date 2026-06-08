@@ -8,6 +8,7 @@ import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { AddMemberDto } from './dto/add-member.dto';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import { RedisService } from '../redis/redis.service';
 
 // Fields returned for every project in list views
 const projectSelect = {
@@ -31,6 +32,7 @@ export class ProjectsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activityLogs: ActivityLogsService,
+    private readonly redis: RedisService,
   ) {}
 
   // ─── Create ───────────────────────────────────────────────
@@ -62,12 +64,19 @@ export class ProjectsService {
       description: `created project '${project.name}'`,
     });
 
+    await this.redis.invalidateProjects();
+    await this.redis.invalidateDashboard();
+
     return project;
   }
 
   // ─── Find All ─────────────────────────────────────────────
 
   async findAll(userId: string, role: string) {
+    const cacheKey = `projects:list:${userId}`;
+    const cached = await this.redis.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     // Admins see all projects; PM and Member see only their projects
     const where =
       role === 'ADMIN'
@@ -79,11 +88,14 @@ export class ProjectsService {
             ],
           };
 
-    return this.prisma.project.findMany({
+    const projects = await this.prisma.project.findMany({
       where,
       select: projectSelect,
       orderBy: { createdAt: 'desc' },
     });
+
+    await this.redis.set(cacheKey, projects, 3600); // cache for 1 hour
+    return projects;
   }
 
   // ─── Find One ─────────────────────────────────────────────
@@ -141,6 +153,9 @@ export class ProjectsService {
       description: `updated project '${project.name}'`,
     });
 
+    await this.redis.invalidateProjects();
+    await this.redis.invalidateDashboard();
+
     return project;
   }
 
@@ -157,6 +172,9 @@ export class ProjectsService {
       entity: 'PROJECT',
       description: `deleted project '${project.name}'`,
     });
+
+    await this.redis.invalidateProjects();
+    await this.redis.invalidateDashboard();
 
     return this.prisma.project.delete({ where: { id } });
   }
@@ -193,6 +211,9 @@ export class ProjectsService {
       description: `added ${user.name} to project '${project.name}'`,
     });
 
+    await this.redis.invalidateProjects();
+    await this.redis.invalidateDashboard();
+
     return updatedProject;
   }
 
@@ -226,6 +247,9 @@ export class ProjectsService {
       entity: 'MEMBER',
       description: `removed ${user.name} from project '${project.name}'`,
     });
+
+    await this.redis.invalidateProjects();
+    await this.redis.invalidateDashboard();
 
     return updatedProject;
   }
