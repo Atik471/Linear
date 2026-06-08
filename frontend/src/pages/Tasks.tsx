@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import TaskDrawer from '../components/TaskDrawer';
@@ -41,6 +42,7 @@ interface User {
 
 const Tasks: React.FC = () => {
   const { user: currentUser } = useAuth();
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -108,6 +110,13 @@ const Tasks: React.FC = () => {
     };
     init();
   }, []);
+
+  useEffect(() => {
+    const assigneeParam = searchParams.get('assignee');
+    if (assigneeParam) {
+      setAssigneeFilter(assigneeParam);
+    }
+  }, [searchParams]);
 
   // ─── Inline Status Update ────────────────────────────────
 
